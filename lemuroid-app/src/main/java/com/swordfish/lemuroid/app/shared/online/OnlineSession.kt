@@ -177,6 +177,7 @@ class OnlineSession(
         when {
             config.kind == RoomKind.NETPLAY -> NetplayTransport()
             config.isGameBoyLink -> GameBoyLinkTransport()
+            config.isWorldOnly -> NoLinkTransport
             else -> NetpacketTransport()
         }
 
@@ -236,6 +237,7 @@ class OnlineSession(
             val protocol =
                 when {
                     config.kind == RoomKind.NETPLAY -> config.protocol
+                    config.isWorldOnly -> config.protocol
                     config.isGameBoyLink -> {
                         if (!(transport as GameBoyLinkTransport).plugIn()) {
                             fail(Reason.NOT_SUPPORTED)
@@ -811,6 +813,27 @@ class OnlineSession(
                     socket.send(control.toString())
                 }
             }
+        }
+    }
+
+    // Rooms where the consoles aren't linked: nothing to carry.
+    private object NoLinkTransport : Transport {
+        override fun start(
+            clientId: Int,
+            inputDelay: Int,
+        ) {}
+
+        override fun stop() {}
+
+        override fun push(
+            from: Int,
+            data: ByteArray,
+        ) {}
+
+        // Nothing ever comes: wait like a real link would, so the pump doesn't spin.
+        override fun take(timeoutMs: Int): ByteArray? {
+            Thread.sleep(timeoutMs.toLong())
+            return null
         }
     }
 

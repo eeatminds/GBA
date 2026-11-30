@@ -63,6 +63,15 @@ enum class LinkMode(
         R.string.online_mode_game_boy_description,
         2,
     ),
+
+    // DS games: players see each other on the map. The DS's own wireless link isn't online yet.
+    DS(
+        "nds",
+        "",
+        R.string.online_mode_ds,
+        R.string.online_mode_ds_description,
+        8,
+    ),
     ;
 
     companion object {
@@ -93,6 +102,7 @@ object LinkSystems {
             SystemID.GBA.dbname to "gba",
             SystemID.GB.dbname to "gb",
             SystemID.GBC.dbname to "gb",
+            SystemID.NDS.dbname to "nds",
         )
 
     val systemIds: List<String> = families.keys.toList()
@@ -101,6 +111,9 @@ object LinkSystems {
     fun family(systemId: String): String? = families[systemId]
 
     fun isGameBoy(systemId: String): Boolean = family(systemId) == "gb"
+
+    /** DS games only have Same World rooms for now (seeing each other, no link yet). */
+    fun isDs(systemId: String): Boolean = family(systemId) == "nds"
 }
 
 /** Systems that support "play together" rooms, and how many players they allow. */
@@ -159,11 +172,15 @@ data class OnlineConfig(
             when {
                 kind == RoomKind.NETPLAY -> "retrolink-netplay-1/$coreName"
                 mode == LinkMode.GAME_BOY -> GB_LINK_PROTOCOL
+                mode == LinkMode.DS -> DS_WORLD_PROTOCOL
                 kind == RoomKind.LINK -> GBA_LINK_PROTOCOL
                 else -> ""
             }
 
     val isGameBoyLink: Boolean get() = kind == RoomKind.LINK && mode == LinkMode.GAME_BOY
+
+    /** DS rooms: positions only, the consoles aren't linked. */
+    val isWorldOnly: Boolean get() = kind == RoomKind.LINK && mode == LinkMode.DS
 
     companion object {
         // Raise it whenever the link changes in a way older apps can't follow (our Gambatte's
@@ -174,6 +191,9 @@ data class OnlineConfig(
         // GBA links: numbered packets between apps, and games held through network gaps
         // (see NetpacketLink).
         const val GBA_LINK_PROTOCOL = "retrolink-gbalink-2"
+
+        // DS rooms: players share positions only (any DS core).
+        const val DS_WORLD_PROTOCOL = "retrolink-dsworld-1"
 
         /** Game Boy rooms use Gambatte, which has a link cable over a network socket. */
         fun gbLinkCoreConfig(systemId: String): SystemCoreConfig? {

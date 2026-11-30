@@ -38,6 +38,16 @@ test('link sizes follow the link type', () => {
   assert.equal(registry.createRoom('h', { system: 'gba', mode: 'gb' }).room.mode, 'auto');
 });
 
+test('DS rooms are same world rooms of their own', () => {
+  const registry = new RoomRegistry();
+  const { room } = registry.createRoom('h', { system: 'nds', mode: 'poke', world: true });
+  assert.equal(room.system, 'nds');
+  assert.equal(room.mode, 'nds');
+  assert.equal(room.maxPlayers, 8);
+  // A GBA room can't pick the DS mode.
+  assert.equal(registry.createRoom('h', { system: 'gba', mode: 'nds' }).room.mode, 'auto');
+});
+
 test('unknown code and protocol mismatch are rejected', () => {
   const registry = new RoomRegistry();
   const { room } = registry.createRoom('host', { protocol: 'gpSP v1.0' });

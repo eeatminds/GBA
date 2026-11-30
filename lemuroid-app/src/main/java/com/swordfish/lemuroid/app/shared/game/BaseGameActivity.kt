@@ -34,6 +34,7 @@ import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.online.OnlineConfig
+import com.swordfish.lemuroid.app.shared.online.LinkSystems
 import com.swordfish.lemuroid.app.shared.online.OnlineSession
 import com.swordfish.lemuroid.app.shared.online.OnlineSettings
 import com.swordfish.lemuroid.app.shared.online.OnlineStatusBar
@@ -546,7 +547,12 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         lifecycleScope.launch {
             // Games we can't show on maps still tell the others so (for the Players panel).
             val rom = gameRom()
-            val adapter = rom?.let { WorldAdapters.forRom(game.systemId, it) } ?: NoWorld
+            val adapter =
+                if (game.systemId == "nds") {
+                    WorldAdapters.forDsGame(applicationContext, game) ?: NoWorld
+                } else {
+                    rom?.let { WorldAdapters.forRom(game.systemId, it) } ?: NoWorld
+                }
             if (adapter == NoWorld) Timber.i("Same world: ${game.title} can't be shown on maps")
             val world =
                 WorldSession(adapter, { GameMemory.ofRunningGame() }, session::sendPresence, lifecycleScope) { block ->
@@ -560,7 +566,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             world.reportDetails = linkReportDetails(rom)
             worldSession.value = world
             world.start()
-            if (adapter != NoWorld) startVisit(session, world, adapter)
+            // Visits (going to the host's world) need a link, which DS rooms don't have yet.
+            if (adapter != NoWorld && !LinkSystems.isDs(game.systemId)) startVisit(session, world, adapter)
         }
     }
 

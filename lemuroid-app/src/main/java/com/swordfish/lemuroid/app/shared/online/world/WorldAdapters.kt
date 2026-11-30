@@ -43,12 +43,58 @@ object WorldAdapters {
         }
     }
 
+    /**
+     * The adapter for a DS game: DS ROMs are too big to load whole, so only the header, the file
+     * system and the character graphics are read. Null when the world can't be shared (yet),
+     * including zipped DS games.
+     */
+    suspend fun forDsGame(
+        context: Context,
+        game: Game,
+    ): WorldAdapter? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = Uri.parse(game.fileUri)
+                val descriptor =
+                    if (uri.scheme == "file") {
+                        android.os.ParcelFileDescriptor.open(File(uri.path!!), android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+                    } else {
+                        context.contentResolver.openFileDescriptor(uri, "r") ?: error("Cannot open ${game.fileName}")
+                    }
+                descriptor.use { fd ->
+                    java.io.FileInputStream(fd.fileDescriptor).channel.use { channel -> forDs(channel) }
+                }
+            }.onFailure { Timber.w(it, "Could not read the DS ROM of ${game.title}") }.getOrNull()
+        }
+
+    /** The adapter for the DS ROM in [channel] (random access), or null. */
+    fun forDs(channel: java.nio.channels.FileChannel): WorldAdapter? {
+        val source =
+            com.swordfish.lemuroid.app.shared.online.world.nds.NdsSource { offset, length ->
+                if (offset < 0 || offset + length > channel.size()) return@NdsSource null
+                val buffer = java.nio.ByteBuffer.allocate(length)
+                var at = offset
+                while (buffer.hasRemaining()) {
+                    val count = channel.read(buffer, at)
+                    if (count < 0) return@NdsSource null
+                    at += count
+                }
+                buffer.array()
+            }
+        val rom = com.swordfish.lemuroid.app.shared.online.world.nds.NdsRom.open(source) ?: return null
+        val layout = Gen4Adapter.layoutFor(rom.gameCode, rom.revision) ?: return null
+        val narc = rom.file("data/mmodel/mmodel.narc")?.let { com.swordfish.lemuroid.app.shared.online.world.nds.Narc(it) } ?: return null
+        return Gen4Adapter(layout, Gen4Adapter.sheets(narc))
+    }
+
     /** Reads the game's ROM (unzipping it when needed), or null. */
     suspend fun loadRom(
         context: Context,
         game: Game,
     ): ByteArray? =
         withContext(Dispatchers.IO) {
+            // DS games are far too big to load whole (see forDsGame).
+            if (game.systemId == "nds") return@withContext null
             runCatching {
                 val uri = Uri.parse(game.fileUri)
                 val input: InputStream =

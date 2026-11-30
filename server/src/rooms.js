@@ -21,10 +21,12 @@ export const MODES = {
   aw1: { label: 'Link cable (Advance Wars)', groupSize: 4, family: 'gba' },
   aw2: { label: 'Link cable (Advance Wars 2)', groupSize: 4, family: 'gba' },
   gb: { label: 'Link cable (Game Boy)', groupSize: 2, family: 'gb' },
+  // DS games: players see each other on the map; no link between the consoles yet.
+  nds: { label: 'Same world (DS)', groupSize: 2, family: 'nds' },
 };
 
 // Game Boy and Game Boy Color games share rooms, because their games link with each other.
-const LINK_FAMILIES = { gba: 'gba', gb: 'gb', gbc: 'gb' };
+const LINK_FAMILIES = { gba: 'gba', gb: 'gb', gbc: 'gb', nds: 'nds' };
 
 // "link" rooms connect separate consoles (trading, battles). "netplay" rooms run one game
 // for everyone, with inputs synced between players.
@@ -122,6 +124,8 @@ export class RoomRegistry {
       system = family;
       if (family === 'gb') {
         modeKey = 'gb';
+      } else if (family === 'nds') {
+        modeKey = 'nds';
       } else {
         const requested = typeof request.mode === 'string' ? MODES[request.mode] : undefined;
         modeKey = requested && requested.family === 'gba' ? request.mode : 'auto';

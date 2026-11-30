@@ -41,6 +41,10 @@ class OnlineGameLauncher(
         serverUrl: String,
         sameWorld: Boolean = false,
     ) {
+        if (LinkSystems.isDs(game.systemId)) {
+            hostDs(activity, game, isPublic, playerName, serverUrl)
+            return
+        }
         val isGameBoy = LinkSystems.isGameBoy(game.systemId)
         val linkMode = if (isGameBoy) LinkMode.GAME_BOY else mode
         val coreConfig =
@@ -67,6 +71,35 @@ class OnlineGameLauncher(
             )
         launch(activity, game, config) { coreConfig }
     }
+
+    /** DS rooms: Same World only, each player on the DS core they picked. */
+    private fun hostDs(
+        activity: Activity,
+        game: Game,
+        isPublic: Boolean,
+        playerName: String,
+        serverUrl: String,
+    ) {
+        val config =
+            OnlineConfig(
+                serverUrl = serverUrl,
+                playerName = playerName,
+                isHost = true,
+                roomCode = null,
+                kind = RoomKind.LINK,
+                mode = LinkMode.DS,
+                isPublic = isPublic,
+                gameTitle = game.displayName(),
+                systemId = game.systemId,
+                coreName = "",
+                inputDelayFrames = 0,
+                maxPlayers = LinkSystems.ROOM_CAPACITY,
+                sameWorld = true,
+            )
+        launch(activity, game, config) { dsCoreConfig(game) }
+    }
+
+    private suspend fun dsCoreConfig(game: Game): SystemCoreConfig = coresSelection.getCoreConfigForSystem(GameSystem.findById(game.systemId))
 
     /** Play together room: everyone plays the host's game. */
     @OptIn(DelicateCoroutinesApi::class)
@@ -107,6 +140,26 @@ class OnlineGameLauncher(
         playerName: String,
         serverUrl: String,
     ) {
+        if (room.mode == LinkMode.DS) {
+            val config =
+                OnlineConfig(
+                    serverUrl = serverUrl,
+                    playerName = playerName,
+                    isHost = false,
+                    roomCode = room.code,
+                    kind = room.kind,
+                    mode = room.mode,
+                    isPublic = room.isPublic,
+                    gameTitle = game.displayName(),
+                    systemId = game.systemId,
+                    coreName = "",
+                    inputDelayFrames = 0,
+                    maxPlayers = room.maxPlayers,
+                    sameWorld = true,
+                )
+            launch(activity, game, config) { dsCoreConfig(game) }
+            return
+        }
         val coreConfig =
             when {
                 room.kind == RoomKind.NETPLAY -> OnlineConfig.netplayCoreConfig(room.system, room.core)
@@ -142,7 +195,7 @@ class OnlineGameLauncher(
         activity: Activity,
         game: Game,
         config: OnlineConfig,
-        coreConfig: () -> SystemCoreConfig,
+        coreConfig: suspend () -> SystemCoreConfig,
     ) {
         if (GameProcessLock.isHeldByAnotherProcess(activity.applicationContext)) {
             activity.displayToast(R.string.online_another_game_running)

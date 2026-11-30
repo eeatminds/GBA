@@ -12,6 +12,19 @@ interface WorldAdapter {
     val screenWidth: Int
     val screenHeight: Int
 
+    /** How much of the picture from the top the map is drawn in (DS: the top screen only). */
+    val overlayHeight: Int get() = screenHeight
+
+    /**
+     * For 3D games: where a character standing at ([x], [y]) on our map is drawn on the game
+     * picture (its feet), through the game's camera. Null for games drawn flat, where positions
+     * are pixels.
+     */
+    fun project(
+        x: Int,
+        y: Int,
+    ): Pair<Float, Float>? = null
+
     /** Our character right now, or null when we aren't walking around a map. */
     fun read(memory: GameMemory): Avatar?
 

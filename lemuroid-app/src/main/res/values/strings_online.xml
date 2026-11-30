@@ -84,6 +84,8 @@
     <string name="online_mode_advance_wars_2">Advance Wars 2</string>
     <string name="online_mode_advance_wars_description">Multiplayer battles for up to 4 players.</string>
     <string name="online_mode_game_boy">Link cable (Game Boy)</string>
+    <string name="online_mode_ds">Same world (DS)</string>
+    <string name="online_mode_ds_description">DS games: see each other walking around your games. Trading and battles between DS games aren\'t online yet.</string>
     <string name="online_mode_game_boy_description">Game Boy and Game Boy Color games link 2 at a time, like a real cable. Newer Game Boy Color games can also trade with older Game Boy ones where the games allow it.</string>
     <string name="online_no_link_games">Add Game Boy, Game Boy Color or Game Boy Advance games to your library first.</string>
     <string name="online_no_gb_games">Add Game Boy or Game Boy Color games to your library first.</string>

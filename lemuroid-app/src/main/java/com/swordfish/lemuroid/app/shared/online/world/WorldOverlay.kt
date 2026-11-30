@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
@@ -112,11 +113,15 @@ fun WorldOverlay(
             val ourFeetX = local.screenX + (ourPicture?.width ?: 16) / 2
             val ourFeetY = local.screenY + (ourPicture?.height ?: 32)
 
+            // 3D games place characters through their camera, and draw the map on part of the
+            // picture only (the DS's top screen).
+            clipRect(0f, 0f, size.width, adapter.overlayHeight * scale) {
             for (player in shown.players) {
                 val image = bitmap(player.look) ?: continue
                 // Whole game pixels, like everything else the game draws.
-                val feetX = ourFeetX + (player.x - local.x)
-                val feetY = ourFeetY + (player.y - local.y)
+                val projected = adapter.project(player.x, player.y)
+                val feetX = projected?.first?.roundToInt() ?: (ourFeetX + (player.x - local.x))
+                val feetY = projected?.second?.roundToInt() ?: (ourFeetY + (player.y - local.y))
                 val left = ((feetX - image.width / 2) * scale).roundToInt()
                 val top = ((feetY - image.height) * scale).roundToInt()
                 val width = (image.width * scale).roundToInt()
@@ -133,6 +138,7 @@ fun WorldOverlay(
                 names[player.id]?.let { name ->
                     drawContext.canvas.nativeCanvas.drawText(name, left + width / 2f, top - 4f, labelPaint)
                 }
+            }
             }
         }
     }

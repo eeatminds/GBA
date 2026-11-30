@@ -110,7 +110,9 @@ class OnlineViewModel(
                     .onFailure { Timber.e(it, "Could not load multiplayer games") }
                     .getOrDefault(emptyList())
             val world = link.filter { POKEMON.containsMatchIn(it.customName ?: it.title) }
-            mutableState.update { it.copy(linkGames = link, netplayGames = netplay, worldGames = world) }
+            // DS games have Same World rooms only.
+            val linked = link.filterNot { LinkSystems.isDs(it.systemId) }
+            mutableState.update { it.copy(linkGames = linked, netplayGames = netplay, worldGames = world) }
         }
     }
 
@@ -228,7 +230,7 @@ class OnlineViewModel(
 fun OnlineViewModel.UiState.gamesFor(room: RoomInfo): List<Game> {
     return when (room.kind) {
         com.swordfish.lemuroid.app.shared.online.RoomKind.LINK ->
-            linkGames.filter { LinkSystems.family(it.systemId) == room.system }
+            (if (room.system == "nds") worldGames else linkGames).filter { LinkSystems.family(it.systemId) == room.system }
         com.swordfish.lemuroid.app.shared.online.RoomKind.NETPLAY -> netplayGames.filter { it.systemId == room.system }
     }
 }
