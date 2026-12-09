@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import com.swordfish.lemuroid.app.mobile.shared.NotificationsManager
+import com.swordfish.lemuroid.app.shared.game.InstalledCores
 import com.swordfish.lemuroid.app.utils.android.createSyncForegroundInfo
 import com.swordfish.lemuroid.lib.core.CoreUpdater
 import com.swordfish.lemuroid.lib.core.CoresSelection
@@ -61,7 +62,9 @@ class CoreUpdateWork(context: Context, workerParams: WorkerParameters) :
             // GBA online rooms always run on gpSP, whatever core is picked for offline play.
             val extraCores = if (SystemID.GBA.dbname in retrogradeDatabase.gameDao().selectSystems()) listOf(CoreID.GPSP) else emptyList()
 
-            coreUpdater.downloadCores(applicationContext, (cores + extraCores).distinct())
+            // Cores that come with the app are there already; only ask for the others.
+            val missing = (cores + extraCores).distinct().filterNot { InstalledCores.has(applicationContext, it) }
+            if (missing.isNotEmpty()) coreUpdater.downloadCores(applicationContext, missing)
         } catch (e: Throwable) {
             Timber.e(e, "Core update work failed with exception: ${e.message}")
         }

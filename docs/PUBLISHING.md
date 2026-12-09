@@ -65,12 +65,12 @@ git submodule update --init --depth 1
 ```
 
 ```bash
-./gradlew :lemuroid-app:bundlePlayDynamicRelease
+./gradlew :lemuroid-app:bundlePlayBundleRelease
 ```
 
-The file to upload is `lemuroid-app/build/outputs/bundle/playDynamicRelease/lemuroid-app-play-dynamic-release.aab`.
-Each emulator core is a separate download inside the bundle, so players only download the
-cores for the consoles they use.
+The file to upload is `lemuroid-app/build/outputs/bundle/playBundleRelease/lemuroid-app-play-bundle-release.aab`.
+Every emulator comes inside the app, so games start right after they're added (no separate
+download from Google Play that can fail or keep players waiting).
 
 ## 5. Set up the app in Play Console (once)
 
