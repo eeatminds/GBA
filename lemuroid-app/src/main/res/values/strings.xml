@@ -201,7 +201,11 @@
 
     <string name="game_edit_touch_controls_error_not_visible">Disconnect your pad to edit your touch controls</string>
 
-    <string name="game_interactory_busy">Wait for the pending operations to complete</string>
+    <string name="game_interactory_busy">Please wait: your games and emulators are still being set up (see the top of the screen)</string>
+    <string name="game_launcher_downloading_core">Downloading the emulator for this game. It starts by itself when ready (this can take a minute).</string>
+    <string name="game_launcher_core_download_failed">Couldn\'t download the emulator for this game. Check your internet connection and try again.</string>
+    <string name="main_status_adding_games">Adding your games… Please wait until this message goes away.</string>
+    <string name="main_status_downloading_emulators">Downloading emulators for your games… Please wait until this message goes away.</string>
     <string name="game_interactor_notification_permission_required">Please enable notifications from Home to continue</string>
 
     <string name="game_process_another_game_running">Please close the current game before starting another</string>

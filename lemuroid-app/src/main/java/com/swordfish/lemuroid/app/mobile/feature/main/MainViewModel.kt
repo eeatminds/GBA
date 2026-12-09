@@ -24,6 +24,8 @@ class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncMa
 
     data class UiState(
         val operationInProgress: Boolean = false,
+        // What the progress bar is for, said in words (null: nothing the player waits on).
+        val activity: Activity? = null,
         val saveSyncEnabled: Boolean = false,
         val displaySearch: Boolean = false,
         val searchQuery: String = "",
@@ -31,7 +33,18 @@ class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncMa
 
     private val currentRouteFlow = MutableStateFlow(MainRoute.HOME)
     private val saveSyncEnabledFlow = MutableStateFlow(false)
-    private val operationInProgressFlow = PendingOperationsMonitor(appContext).anyOperationInProgress()
+    enum class Activity { ADDING_GAMES, DOWNLOADING_EMULATORS }
+
+    private val monitor = PendingOperationsMonitor(appContext)
+    private val operationInProgressFlow = monitor.anyOperationInProgress()
+    private val activityFlow =
+        combine(monitor.isDirectoryScanInProgress(), monitor.isCoreUpdateInProgress()) { scanning, downloading ->
+            when {
+                scanning -> Activity.ADDING_GAMES
+                downloading -> Activity.DOWNLOADING_EMULATORS
+                else -> null
+            }
+        }
     private val searchQueryFlow = MutableStateFlow("")
 
     val state = buildStateFlow()
@@ -43,9 +56,11 @@ class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncMa
                 saveSyncEnabledFlow,
                 operationInProgressFlow,
                 searchQueryFlow,
-            ) { currentRoute, saveSyncEnabled, operationInProgress, searchQuery ->
+                activityFlow,
+            ) { currentRoute, saveSyncEnabled, operationInProgress, searchQuery, activity ->
                 UiState(
                     operationInProgress = operationInProgress,
+                    activity = activity,
                     saveSyncEnabled = saveSyncEnabled,
                     displaySearch = currentRoute == MainRoute.SEARCH,
                     searchQuery = searchQuery,

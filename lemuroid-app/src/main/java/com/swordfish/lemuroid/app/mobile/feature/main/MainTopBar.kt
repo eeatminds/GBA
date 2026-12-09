@@ -65,7 +65,24 @@ fun MainTopBar(
         )
 
         AnimatedVisibility(mainUIState.operationInProgress) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Column {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                // Say what we are waiting for, so it's clear when it's done.
+                mainUIState.activity?.let { activity ->
+                    androidx.compose.material3.Text(
+                        text =
+                            androidx.compose.ui.res.stringResource(
+                                when (activity) {
+                                    MainViewModel.Activity.ADDING_GAMES -> R.string.main_status_adding_games
+                                    MainViewModel.Activity.DOWNLOADING_EMULATORS -> R.string.main_status_downloading_emulators
+                                },
+                            ),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }

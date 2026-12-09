@@ -30,6 +30,10 @@ class PendingOperationsMonitor(private val appContext: Context) {
         return operationsInProgress(Operation.LIBRARY_INDEX, Operation.CORE_UPDATE)
     }
 
+    fun isCoreUpdateInProgress(): Flow<Boolean> {
+        return operationsInProgress(Operation.CORE_UPDATE)
+    }
+
     fun isDirectoryScanInProgress(): Flow<Boolean> {
         return operationsInProgress(Operation.LIBRARY_INDEX)
     }

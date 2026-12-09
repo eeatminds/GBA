@@ -5,6 +5,7 @@ import android.content.Context
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.GameProcessLock
+import com.swordfish.lemuroid.app.shared.game.InstalledCores
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.core.CoreUpdater
@@ -208,7 +209,7 @@ class OnlineGameLauncher(
             // with the app are there already; asking Google Play for them anyway fails slowly
             // (it retries for about 20 seconds).
             val context = activity.applicationContext
-            val installed = withContext(Dispatchers.IO) { isCoreInstalled(context, systemCoreConfig.coreID) }
+            val installed = withContext(Dispatchers.IO) { InstalledCores.has(context, systemCoreConfig.coreID) }
             if (!installed) {
                 activity.displayToast(R.string.online_preparing)
                 withContext(Dispatchers.IO) {
@@ -230,15 +231,4 @@ class OnlineGameLauncher(
     }
 
     private fun Game.displayName(): String = customName ?: title
-
-    // Same places the game loader looks for a core.
-    private fun isCoreInstalled(
-        context: Context,
-        coreID: CoreID,
-    ): Boolean {
-        if (File(context.applicationInfo.nativeLibraryDir, coreID.libretroFileName).exists()) return true
-        return runCatching {
-            context.filesDir.walkBottomUp().any { it.name == coreID.libretroFileName }
-        }.getOrDefault(false)
-    }
 }
