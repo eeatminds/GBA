@@ -142,7 +142,8 @@ fun OnlineStatusBar(
 
     // A pressed while facing another player: talk to them.
     LaunchedEffect(world, aPresses) {
-        if (world == null || aPresses == null) return@LaunchedEffect
+        // World-only rooms (DS) have no link, so there is nothing to trade or battle.
+        if (world == null || aPresses == null || !session.hasLinks) return@LaunchedEffect
         aPresses.collect {
             if (talk != null) return@collect
             val room = session.state.value as? OnlineSession.State.InRoom ?: return@collect

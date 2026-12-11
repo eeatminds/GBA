@@ -53,12 +53,17 @@ class CoreUpdaterImpl(
         coreIDs: List<CoreID>,
         context: Context,
     ): Int? {
-        val installSession = requestCoresInstall(installManager, coreIDs) ?: return null
+        // Cores that come inside the app need no download from Google Play, but their assets
+        // (PPSSPP's) still have to be fetched, so assets are installed in every case.
+        val toDownload = coreIDs.filterNot { java.io.File(context.applicationInfo.nativeLibraryDir, it.libretroFileName).exists() }
+        val installSession = if (toDownload.isEmpty()) null else requestCoresInstall(installManager, toDownload)
 
-        try {
-            waitForCompletion(installSession, installManager)
-        } catch (e: Throwable) {
-            log("Error while waiting for core install: ${e.message}")
+        if (installSession != null) {
+            try {
+                waitForCompletion(installSession, installManager)
+            } catch (e: Throwable) {
+                log("Error while waiting for core install: ${e.message}")
+            }
         }
 
         try {

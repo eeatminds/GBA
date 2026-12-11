@@ -769,7 +769,11 @@ private fun PickGameDialog(
                     emptyMessage =
                         if (room.kind == RoomKind.LINK) {
                             stringResource(
-                                if (room.system == "gb") R.string.online_no_gb_games else R.string.online_no_gba_games,
+                                when (room.system) {
+                                    "gb" -> R.string.online_no_gb_games
+                                    "nds" -> R.string.world_no_games
+                                    else -> R.string.online_no_gba_games
+                                },
                             )
                         } else {
                             stringResource(R.string.online_no_matching_games, systemShortName(room.system))

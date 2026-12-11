@@ -224,7 +224,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             session?.start()
             if (session != null && session.hasLinks && game.systemId == "gba") startLinkBattleGuard()
             // Same world rooms also share the map, in games we know how to read.
-            if (session != null && session.hasLinks && session.sameWorld) startWorld(session) else finishLeftoverVisit()
+            if (session != null && session.sameWorld) startWorld(session) else finishLeftoverVisit()
             // Auto-resume: a quiet snapshot every 30 seconds while the game is on screen.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {

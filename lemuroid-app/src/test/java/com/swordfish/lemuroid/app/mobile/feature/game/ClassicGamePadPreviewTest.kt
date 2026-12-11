@@ -74,6 +74,15 @@ class ClassicGamePadPreviewTest {
     @Config(qualifiers = LANDSCAPE)
     fun menuLandscape() = render("menu-landscape.png", isLandscape = true, aspect = 3f / 2f, shoulders = true, menu = true)
 
+    // 3DS: one direction control (the D-pad), as on every other console here.
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun threeDsLandscape() = render("3ds-landscape.png", isLandscape = true, aspect = 400f / 480f, shoulders = true, kind = ClassicPadKind.THREE_DS)
+
+    @Test
+    @Config(qualifiers = PORTRAIT)
+    fun threeDsPortrait() = render("3ds-portrait.png", isLandscape = false, aspect = 400f / 480f, shoulders = true, kind = ClassicPadKind.THREE_DS)
+
     private fun render(
         name: String,
         isLandscape: Boolean,
@@ -82,6 +91,7 @@ class ClassicGamePadPreviewTest {
         size: ClassicScreenSize = ClassicScreenSize.FIT,
         position: ClassicScreenPosition = ClassicScreenPosition.MIDDLE,
         menu: Boolean = false,
+        kind: ClassicPadKind? = null,
     ) {
         val scene =
             javaClass.classLoader!!.getResourceAsStream("preview-scene.png").use { BitmapFactory.decodeStream(it) }
@@ -116,6 +126,7 @@ class ClassicGamePadPreviewTest {
                         showControls = true,
                         settings = null,
                         onGameAreaPositioned = { gameArea.value = it },
+                        kind = kind ?: if (shoulders) ClassicPadKind.GBA else ClassicPadKind.GAME_BOY,
                     )
                 }
                 if (menu) {

@@ -50,10 +50,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.CompositionLocalProvider
-import com.swordfish.touchinput.radial.LemuroidPadTheme
-import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
-import com.swordfish.touchinput.radial.controls.LemuroidControlAnalog
 import com.swordfish.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.PadKitScope
@@ -254,12 +250,12 @@ private fun PadKitScope.LandscapeControls(
 
 // ---------------------------------------------------------------------------------------------
 // DS and 3DS: the same keys and spacing as the Game Boy ones, with X and Y (A, B, X and Y in a
-// diamond as on the console), the DS's mic and lid, and the 3DS's stick.
+// diamond as on the console), and the DS's mic and lid. The 3DS moves with the D-pad, like every
+// other console here (no stick: one direction control, not two).
 
 // The diamond: one key size apart plus a gap, as the D-pad's arrows.
 private val DIAMOND_STEP = 52.dp
 private val DIAMOND = ROUND_KEY * 2 + DIAMOND_STEP
-private val STICK = 128.dp
 
 @Composable
 private fun PadKitScope.DualScreenPortraitControls(
@@ -268,10 +264,9 @@ private fun PadKitScope.DualScreenPortraitControls(
     kind: ClassicPadKind,
 ) {
     // L, menu and R on top, Select and Start under the menu. Below: the D-pad on the left and the
-    // diamond on the right, where thumbs rest; on a 3DS the stick sits above the D-pad, as on the
-    // console; on a DS the mic and lid keys sit under L.
+    // diamond on the right, where thumbs rest; on a DS the mic and lid keys sit under L.
     val is3ds = kind == ClassicPadKind.THREE_DS
-    val height = if (is3ds) 340.dp else 260.dp
+    val height = 260.dp
     BoxWithConstraints(modifier = modifier) {
         // On narrow phones everything shrinks so the D-pad and the diamond never touch.
         val scale = minOf(scale, maxWidth / (CROSS + DIAMOND + 16.dp))
@@ -281,9 +276,7 @@ private fun PadKitScope.DualScreenPortraitControls(
             ShoulderButton(Modifier.align(Alignment.TopEnd).offset(3.dp * scale, 4.5.dp * scale), KeyEvent.KEYCODE_BUTTON_R1, "R", false, scale)
             PillKey(Modifier.align(Alignment.TopCenter).offset((-30).dp * scale, 50.dp * scale), KeyEvent.KEYCODE_BUTTON_SELECT, scale)
             PillKey(Modifier.align(Alignment.TopCenter).offset(30.dp * scale, 50.dp * scale), KeyEvent.KEYCODE_BUTTON_START, scale)
-            if (is3ds) {
-                Stick(Modifier.align(Alignment.TopStart).offset(11.dp * scale, 50.dp * scale), scale)
-            } else {
+            if (!is3ds) {
                 LabelKey(Modifier.align(Alignment.TopStart).offset(0.dp, 50.dp * scale), KeyEvent.KEYCODE_BUTTON_L2, "MIC", scale)
                 LabelKey(Modifier.align(Alignment.TopStart).offset(50.dp * scale, 50.dp * scale), KeyEvent.KEYCODE_BUTTON_THUMBL, "LID", scale)
             }
@@ -299,26 +292,23 @@ private fun PadKitScope.DualScreenLandscapeControls(
     scale: Float,
     kind: ClassicPadKind,
 ) {
-    // L and R in the top corners, the menu at the top middle. Left: the D-pad, and on a 3DS the
-    // stick under it, where the thumb rests; on a DS the mic and lid keys above the D-pad. Right:
+    // L and R in the top corners, the menu at the top middle. Left: the D-pad low, where the thumb
+    // rests; on a DS the mic and lid keys above it. Right:
     // the diamond low, Select and Start above it. Everything shrinks a little on short screens.
     val is3ds = kind == ClassicPadKind.THREE_DS
     BoxWithConstraints(modifier = modifier) {
-        val leftColumn = if (is3ds) 50.dp + CROSS + STICK else SHOULDER_KEY.height + 40.dp + CROSS
+        val leftColumn = SHOULDER_KEY.height + 40.dp + CROSS
         val rightColumn = SHOULDER_KEY.height + PILL_KEY.height + 8.dp + DIAMOND
         val fit = minOf(1f, maxHeight / (maxOf(leftColumn, rightColumn) * scale))
         val s = scale * fit
         ShoulderButton(Modifier.align(Alignment.TopStart).offset((-3).dp * s, (-3.5).dp * s), KeyEvent.KEYCODE_BUTTON_L1, "L", true, s)
         ShoulderButton(Modifier.align(Alignment.TopEnd).offset(3.dp * s, (-3.5).dp * s), KeyEvent.KEYCODE_BUTTON_R1, "R", false, s)
         MenuButton(Modifier.align(Alignment.TopCenter).offset(y = (-9).dp * s), s)
-        if (is3ds) {
-            DPad(Modifier.align(Alignment.TopStart).offset((-3).dp * s, 50.dp * s), s)
-            Stick(Modifier.align(Alignment.BottomStart).offset(30.dp * s, 2.dp * s), s)
-        } else {
+        if (!is3ds) {
             LabelKey(Modifier.align(Alignment.BottomStart).offset(0.dp, -(CROSS + 6.dp) * s), KeyEvent.KEYCODE_BUTTON_L2, "MIC", s)
             LabelKey(Modifier.align(Alignment.BottomStart).offset(50.dp * s, -(CROSS + 6.dp) * s), KeyEvent.KEYCODE_BUTTON_THUMBL, "LID", s)
-            DPad(Modifier.align(Alignment.BottomStart).offset((-3).dp * s, 2.dp * s), s)
         }
+        DPad(Modifier.align(Alignment.BottomStart).offset((-3).dp * s, 2.dp * s), s)
         PillKey(Modifier.align(Alignment.BottomEnd).offset(-(DIAMOND / 2 + 30.dp) * s, -(DIAMOND + 6.dp) * s), KeyEvent.KEYCODE_BUTTON_SELECT, s)
         PillKey(Modifier.align(Alignment.BottomEnd).offset(-(DIAMOND / 2 - 30.dp) * s, -(DIAMOND + 6.dp) * s), KeyEvent.KEYCODE_BUTTON_START, s)
         FaceDiamond(Modifier.align(Alignment.BottomEnd).offset(1.dp * s, 1.dp * s), s)
@@ -336,21 +326,6 @@ private fun PadKitScope.FaceDiamond(
         RoundKey(Modifier.align(Alignment.CenterStart), KeyEvent.KEYCODE_BUTTON_Y, "Y", scale)
         RoundKey(Modifier.align(Alignment.CenterEnd), KeyEvent.KEYCODE_BUTTON_A, "A", scale)
         RoundKey(Modifier.align(Alignment.BottomCenter), KeyEvent.KEYCODE_BUTTON_B, "B", scale)
-    }
-}
-
-/** The 3DS stick: the same stick as before, unchanged. */
-@Composable
-private fun PadKitScope.Stick(
-    modifier: Modifier,
-    scale: Float,
-) {
-    CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
-        LemuroidControlAnalog(
-            modifier = modifier.size(STICK * scale),
-            id = Id.ContinuousDirection(ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK),
-            analogPressId = Id.Key(KeyEvent.KEYCODE_BUTTON_THUMBL),
-        )
     }
 }
 

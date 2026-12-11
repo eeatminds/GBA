@@ -79,6 +79,12 @@ fun WorldOverlay(
     if (local.covered || shown.players.isEmpty()) return
 
     val adapter = session.adapter
+    // Dual screen games: others are placed on the top screen, so only while the picture is the
+    // top screen over the bottom one (not side by side or one screen only).
+    if (adapter.overlayHeight != adapter.screenHeight) {
+        val expected = adapter.screenWidth.toFloat() / adapter.screenHeight
+        if (kotlin.math.abs(area.width / area.height - expected) > expected * 0.05f) return
+    }
     val bitmaps = remember(adapter) { HashMap<Pair<Int, Int>, ImageBitmap?>() }
     fun bitmap(look: Look): ImageBitmap? =
         bitmaps.getOrPut(look.sprite to look.frame) {
@@ -119,7 +125,10 @@ fun WorldOverlay(
             for (player in shown.players) {
                 val image = bitmap(player.look) ?: continue
                 // Whole game pixels, like everything else the game draws.
+                // 3D games place everyone through the camera: no place (behind it, or no camera
+                // yet) means not drawn.
                 val projected = adapter.project(player.x, player.y)
+                if (projected == null && adapter.overlayHeight != adapter.screenHeight) continue
                 val feetX = projected?.first?.roundToInt() ?: (ourFeetX + (player.x - local.x))
                 val feetY = projected?.second?.roundToInt() ?: (ourFeetY + (player.y - local.y))
                 val left = ((feetX - image.width / 2) * scale).roundToInt()

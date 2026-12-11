@@ -146,7 +146,8 @@ class OnlineSession(
     val serverUrl: String get() = config.serverUrl
 
     /** Whether players in this room link up with each other (trade & battle rooms). */
-    val hasLinks: Boolean get() = config.kind == RoomKind.LINK
+    // DS rooms are trade & battle rooms without a link yet: no link steps, link buttons or invites.
+    val hasLinks: Boolean get() = config.kind == RoomKind.LINK && !config.isWorldOnly
 
     /** Same world room: we share the map with the others and talk to them. */
     val sameWorld: Boolean get() = config.sameWorld
