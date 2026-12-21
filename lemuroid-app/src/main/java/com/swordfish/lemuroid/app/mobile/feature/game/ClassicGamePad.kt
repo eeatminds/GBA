@@ -112,6 +112,7 @@ fun PadKitScope.ClassicGameLayout(
     screenSize: ClassicScreenSize = ClassicScreenSize.FIT,
     screenPosition: ClassicScreenPosition = ClassicScreenPosition.MIDDLE,
     kind: ClassicPadKind = if (hasShoulderButtons) ClassicPadKind.GBA else ClassicPadKind.GAME_BOY,
+    console: ConsolePadSpec? = null,
     onGameAreaPositioned: (Rect) -> Unit,
     onGameSpacePositioned: (Rect) -> Unit = { },
 ) {
@@ -163,8 +164,9 @@ fun PadKitScope.ClassicGameLayout(
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(start = 12.dp + marginX.dp, end = 12.dp + marginX.dp, top = 8.dp, bottom = 8.dp + marginY.dp)
-                when (kind) {
-                    ClassicPadKind.DS, ClassicPadKind.THREE_DS -> DualScreenPortraitControls(portraitModifier, scale, kind)
+                when {
+                    console != null -> ConsolePortraitControls(portraitModifier, scale, console)
+                    kind == ClassicPadKind.DS || kind == ClassicPadKind.THREE_DS -> DualScreenPortraitControls(portraitModifier, scale, kind)
                     else -> PortraitControls(portraitModifier, scale = scale, hasShoulderButtons = hasShoulderButtons)
                 }
             }
@@ -187,8 +189,9 @@ fun PadKitScope.ClassicGameLayout(
                     Modifier
                         .fillMaxSize()
                         .padding(start = 12.dp + marginX.dp, end = 12.dp + marginX.dp, top = 7.dp, bottom = 13.dp + marginY.dp)
-                when (kind) {
-                    ClassicPadKind.DS, ClassicPadKind.THREE_DS -> DualScreenLandscapeControls(landscapeModifier, scale, kind)
+                when {
+                    console != null -> ConsoleLandscapeControls(landscapeModifier, scale, console)
+                    kind == ClassicPadKind.DS || kind == ClassicPadKind.THREE_DS -> DualScreenLandscapeControls(landscapeModifier, scale, kind)
                     else -> LandscapeControls(landscapeModifier, scale = scale, hasShoulderButtons = hasShoulderButtons)
                 }
             }
@@ -200,11 +203,11 @@ fun PadKitScope.ClassicGameLayout(
 private const val EYE_LINE = 0.4f
 
 // Touch areas. The drawn keys sit inside them, a little smaller.
-private val ROUND_KEY = 58.dp
-private val PILL_KEY = DpSize(56.dp, 34.dp)
-private val SHOULDER_KEY = DpSize(84.dp, 46.dp)
-private val MENU_KEY = 44.dp
-private val CROSS = 150.dp
+internal val ROUND_KEY = 58.dp
+internal val PILL_KEY = DpSize(56.dp, 34.dp)
+internal val SHOULDER_KEY = DpSize(84.dp, 46.dp)
+internal val MENU_KEY = 44.dp
+internal val CROSS = 150.dp
 
 @Composable
 private fun PadKitScope.PortraitControls(
@@ -254,8 +257,8 @@ private fun PadKitScope.LandscapeControls(
 // other console here (no stick: one direction control, not two).
 
 // The diamond: one key size apart plus a gap, as the D-pad's arrows.
-private val DIAMOND_STEP = 52.dp
-private val DIAMOND = ROUND_KEY * 2 + DIAMOND_STEP
+internal val DIAMOND_STEP = 52.dp
+internal val DIAMOND = ROUND_KEY * 2 + DIAMOND_STEP
 
 @Composable
 private fun PadKitScope.DualScreenPortraitControls(
@@ -331,7 +334,7 @@ private fun PadKitScope.FaceDiamond(
 
 /** A small key with a word on it (the DS's mic and lid). */
 @Composable
-private fun PadKitScope.LabelKey(
+internal fun PadKitScope.LabelKey(
     modifier: Modifier,
     keyCode: Int,
     label: String,
@@ -363,14 +366,15 @@ private fun PadKitScope.LabelKey(
 // Individual keys
 
 @Composable
-private fun PadKitScope.DPad(
+internal fun PadKitScope.DPad(
     modifier: Modifier,
     scale: Float,
+    source: Int = ComposeTouchLayouts.MOTION_SOURCE_DPAD,
 ) {
     // Four separate keys drawn, one touch area: touching between two arrows presses both (diagonal).
     ControlCross(
         modifier = modifier.size(CROSS * scale),
-        id = Id.DiscreteDirection(ComposeTouchLayouts.MOTION_SOURCE_DPAD),
+        id = Id.DiscreteDirection(source),
         allowDiagonals = true,
         background = { },
         foreground = { direction -> CrossKeys(direction) },
@@ -428,7 +432,7 @@ private fun ArrowKey(
 }
 
 @Composable
-private fun PadKitScope.RoundKey(
+internal fun PadKitScope.RoundKey(
     modifier: Modifier,
     keyCode: Int,
     label: String,
@@ -484,7 +488,7 @@ private class ShoulderShape(private val isLeft: Boolean) : Shape {
 }
 
 @Composable
-private fun PadKitScope.ShoulderButton(
+internal fun PadKitScope.ShoulderButton(
     modifier: Modifier,
     keyCode: Int,
     label: String,
@@ -525,7 +529,7 @@ private fun PadKitScope.ShoulderButton(
 }
 
 @Composable
-private fun PadKitScope.PillKey(
+internal fun PadKitScope.PillKey(
     modifier: Modifier,
     keyCode: Int,
     scale: Float,
@@ -551,7 +555,7 @@ private fun PadKitScope.PillKey(
 }
 
 @Composable
-private fun PadKitScope.MenuButton(
+internal fun PadKitScope.MenuButton(
     modifier: Modifier,
     scale: Float,
 ) {

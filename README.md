@@ -14,6 +14,18 @@ and uses [libretro](https://www.libretro.com/) cores.
   cable or wireless adapter, using the [gpSP](https://github.com/libretro/gpsp) core's network link.
 - Public rooms, private rooms with a 6-letter code, invite links and room reports.
 - A small room server (`server/`) you can host for free.
+- **Console-style touch controls for every console** (in preview, not in the app yet): the
+  outlined, light-up keys of the Game Boy pad now drawn for PSP, PlayStation, N64, SNES, NES,
+  Genesis/Mega Drive (3 and 6 buttons), Master System, Game Gear, PC Engine, Neo Geo Pocket,
+  Lynx, WonderSwan, Atari 2600/7800, arcade (4 and 6 buttons) and DOS.
+  - Each console shows the keys its own controller has, where that controller has them
+    (PlayStation triangle, circle, cross and square; N64 C keys; Genesis A B C / X Y Z).
+  - One direction control everywhere, the D-pad. On PSP, PlayStation (DualShock), N64, arcade
+    and DOS it also steers the analog stick, so no second stick is drawn.
+  - Shoulder keys in the top corners, L2/R2 and other small keys right under them, Select and
+    Start (or Coin, Mode, Run...) in the middle; D-pad low left and action keys low right, where
+    thumbs rest, in portrait and landscape. Keys shrink to fit narrow and short screens.
+  - Previews of every console in both orientations: [`docs/previews/consoles`](docs/previews/consoles).
 
 ## Building
 
