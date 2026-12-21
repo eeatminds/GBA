@@ -33,14 +33,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object SpeedSliderColors {
-    val active = Color(0xFFFF5A1F)
+    // The app's brand purple (the icon's background).
+    val active = Color(0xFF6446E4)
     val track = Color(0xFFD9D9D9)
     val thumb = Color.White
 }
 
 /**
- * A slider that snaps to each of [speeds] (1x, 2x, 4x...): an orange filled track up to the
- * handle, grey after it, and a white handle with an orange ring. The speed under the finger shows
+ * A slider that snaps to each of [speeds] (1x, 2x, 4x...): a purple filled track up to the
+ * handle, grey after it, and a white handle with a purple ring. The speed under the finger shows
  * while sliding; [onSpeedPicked] runs when the finger lifts (or on a tap).
  */
 @Composable
