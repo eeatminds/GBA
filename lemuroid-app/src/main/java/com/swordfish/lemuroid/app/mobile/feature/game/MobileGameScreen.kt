@@ -151,7 +151,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 gameView.viewport = viewport
             }
 
-            // Handheld consoles get the classic outlined controls; other systems keep the radial pads.
+            // Handheld consoles keep their classic outlined controls; every other console gets the same style, laid out as its own controller.
             val controllerId = currentControllerConfig?.touchControllerID
             val padKind =
                 when (controllerId) {
@@ -181,6 +181,27 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     kind = padKind,
                     screenPosition = screenValues.position,
                     hasShoulderButtons = padKind != ClassicPadKind.GAME_BOY,
+                    showControls = touchControllerSettings != null && touchControlsVisibleState.value,
+                    settings = touchControllerSettings,
+                    onGameAreaPositioned = {
+                        viewportPosition.value = it
+                        GameViewport.rect.value = it
+                    },
+                    onGameSpacePositioned = { GameViewport.area.value = it },
+                )
+                if (currentControllerConfig != null && touchControllerSettings != null) {
+                    MenuEditTouchControls(viewModel, currentControllerConfig, touchControllerSettings)
+                }
+            } else if (controllerId != null && consolePadSpec(controllerId) != null) {
+                // Every other console: the same outlined keys, laid out as on that console's controller.
+                val spec = consolePadSpec(controllerId)!!
+                ClassicGameLayout(
+                    isLandscape = isLandscape,
+                    gameAspectRatio = rememberConsoleAspectRatio(spec.aspect),
+                    nativeWidth = spec.nativeWidth,
+                    nativeHeight = spec.nativeHeight,
+                    hasShoulderButtons = true,
+                    console = spec,
                     showControls = touchControllerSettings != null && touchControlsVisibleState.value,
                     settings = touchControllerSettings,
                     onGameAreaPositioned = {
@@ -409,6 +430,22 @@ private fun MenuEditTouchControlRow(
         )
         slider()
     }
+}
+
+/** The game picture's shape for the other consoles: what the core says (games differ, e.g. upright arcade games). */
+@Composable
+private fun rememberConsoleAspectRatio(initial: Float): Float {
+    val aspect = remember { mutableStateOf(initial) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val reported = runCatching { LibretroDroid.getAspectRatio() }.getOrNull()
+            if (reported != null && reported in 0.2f..5f && kotlin.math.abs(reported - aspect.value) > 0.01f) {
+                aspect.value = reported
+            }
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
+    return aspect.value
 }
 
 /** The game picture's shape: fixed for Game Boy and GBA; for DS and 3DS what the core says now. */

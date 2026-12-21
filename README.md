@@ -14,7 +14,7 @@ and uses [libretro](https://www.libretro.com/) cores.
   cable or wireless adapter, using the [gpSP](https://github.com/libretro/gpsp) core's network link.
 - Public rooms, private rooms with a 6-letter code, invite links and room reports.
 - A small room server (`server/`) you can host for free.
-- **Console-style touch controls for every console** (in preview, not in the app yet): the
+- **Console-style touch controls for every console** (from version 9, 1.0.4): the
   outlined, light-up keys of the Game Boy pad now drawn for PSP, PlayStation, N64, SNES, NES,
   Genesis/Mega Drive (3 and 6 buttons), Master System, Game Gear, PC Engine, Neo Geo Pocket,
   Lynx, WonderSwan, Atari 2600/7800, arcade (4 and 6 buttons) and DOS.
