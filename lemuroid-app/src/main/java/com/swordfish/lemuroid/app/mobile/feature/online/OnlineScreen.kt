@@ -71,7 +71,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.gamemenu.SpeedSlider
 import com.swordfish.lemuroid.app.shared.online.InputDelay
+import com.swordfish.lemuroid.app.shared.online.RoomSpeed
 import com.swordfish.lemuroid.app.shared.online.LinkMode
 import com.swordfish.lemuroid.app.shared.online.LinkSystems
 import com.swordfish.lemuroid.app.shared.online.RoomInfo
@@ -89,8 +91,8 @@ private val Game.displayName: String get() = customName ?: title
 fun OnlineScreen(
     modifier: Modifier = Modifier,
     viewModel: OnlineViewModel,
-    onHostLink: (game: Game, mode: LinkMode, isPublic: Boolean, playerName: String, serverUrl: String) -> Unit,
-    onHostNetplay: (game: Game, delay: InputDelay, isPublic: Boolean, playerName: String, serverUrl: String) -> Unit,
+    onHostLink: (game: Game, mode: LinkMode, isPublic: Boolean, playerName: String, serverUrl: String, speed: Int) -> Unit,
+    onHostNetplay: (game: Game, delay: InputDelay, isPublic: Boolean, playerName: String, serverUrl: String, speed: Int) -> Unit,
     onJoin: (game: Game, room: RoomInfo, playerName: String, serverUrl: String) -> Unit,
     header: (@Composable () -> Unit)? = null,
 ) {
@@ -228,13 +230,13 @@ fun OnlineScreen(
                 linkGames = if (sameWorld) state.worldGames else state.linkGames,
                 netplayGames = state.netplayGames,
                 onDismiss = { viewModel.showDialog(null) },
-                onStartLink = { game, mode, isPublic ->
+                onStartLink = { game, mode, isPublic, speed ->
                     viewModel.showDialog(null)
-                    onHostLink(game, mode, isPublic, state.playerName, state.serverUrl)
+                    onHostLink(game, mode, isPublic, state.playerName, state.serverUrl, speed)
                 },
-                onStartNetplay = { game, delay, isPublic ->
+                onStartNetplay = { game, delay, isPublic, speed ->
                     viewModel.showDialog(null)
-                    onHostNetplay(game, delay, isPublic, state.playerName, state.serverUrl)
+                    onHostNetplay(game, delay, isPublic, state.playerName, state.serverUrl, speed)
                 },
             )
 
@@ -434,6 +436,11 @@ private fun HintText(text: String) {
     )
 }
 
+/** " · 2× speed" for rooms that play faster than normal, empty otherwise. */
+@Composable
+private fun roomSpeedTag(room: RoomInfo): String =
+    if (room.speed > 1) " · " + stringResource(R.string.online_room_speed_tag, room.speed) else ""
+
 @Composable
 private fun RoomItem(
     room: RoomInfo,
@@ -446,7 +453,7 @@ private fun RoomItem(
             headlineContent = { Text(room.game, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             supportingContent = {
                 Text(
-                    text = stringResource(R.string.online_room_host, room.host) + " · " + roomTypeLabel(room),
+                    text = stringResource(R.string.online_room_host, room.host) + " · " + roomTypeLabel(room) + roomSpeedTag(room),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -549,8 +556,8 @@ private fun HostDialog(
     linkGames: List<Game>,
     netplayGames: List<Game>,
     onDismiss: () -> Unit,
-    onStartLink: (Game, LinkMode, Boolean) -> Unit,
-    onStartNetplay: (Game, InputDelay, Boolean) -> Unit,
+    onStartLink: (Game, LinkMode, Boolean, Int) -> Unit,
+    onStartNetplay: (Game, InputDelay, Boolean, Int) -> Unit,
 ) {
     // Same world rooms are always trade & battle rooms with a link cable.
     var kind by rememberSaveable { mutableStateOf(if (sameWorld) RoomKind.LINK else RoomKind.NETPLAY) }
@@ -558,8 +565,10 @@ private fun HostDialog(
     var mode by rememberSaveable { mutableStateOf(LinkMode.LINK_CABLE) }
     var delay by rememberSaveable { mutableStateOf(InputDelay.NORMAL) }
     var isPublic by rememberSaveable { mutableStateOf(true) }
+    var speed by rememberSaveable { mutableStateOf(1) }
     val games = if (kind == RoomKind.LINK) linkGames else netplayGames
     val selectedGame = games.firstOrNull { it.id == selectedGameId } ?: games.singleOrNull()
+    val canSpeedUp = selectedGame != null && RoomSpeed.canSpeedUp(selectedGame.systemId)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -647,6 +656,20 @@ private fun HostDialog(
                     }
                 }
                 HorizontalDivider()
+                // Game speed for everyone in the room.
+                Text(stringResource(R.string.online_room_speed), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(if (canSpeedUp || selectedGame == null) R.string.online_room_speed_description else R.string.online_room_speed_normal_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SpeedSlider(
+                    speed = if (canSpeedUp) speed else 1,
+                    speeds = RoomSpeed.SPEEDS,
+                    onSpeedPicked = { speed = it },
+                    enabled = canSpeedUp,
+                )
+                HorizontalDivider()
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { isPublic = !isPublic },
                     verticalAlignment = Alignment.CenterVertically,
@@ -668,7 +691,8 @@ private fun HostDialog(
                 enabled = selectedGame != null,
                 onClick = {
                     val game = selectedGame ?: return@TextButton
-                    if (kind == RoomKind.LINK) onStartLink(game, mode, isPublic) else onStartNetplay(game, delay, isPublic)
+                    val roomSpeed = if (canSpeedUp) speed else 1
+                    if (kind == RoomKind.LINK) onStartLink(game, mode, isPublic, roomSpeed) else onStartNetplay(game, delay, isPublic, roomSpeed)
                 },
             ) { Text(stringResource(R.string.online_start)) }
         },
@@ -750,7 +774,7 @@ private fun PickGameDialog(
                     stringResource(
                         R.string.online_join_room_details,
                         room.game,
-                        roomTypeLabel(room),
+                        roomTypeLabel(room) + roomSpeedTag(room),
                         room.players,
                         room.maxPlayers,
                     ),

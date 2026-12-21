@@ -13,6 +13,7 @@ object GameMenuContract {
 
     // How fast the game runs: 1 (normal), 2 or 4.
     const val EXTRA_FRAME_SPEED = "EXTRA_FRAME_SPEED"
+    const val EXTRA_ROOM_SPEED = "EXTRA_ROOM_SPEED"
     const val EXTRA_CURRENT_TILT_CONFIG = "EXTRA_CURRENT_TILT_CONFIG"
     const val EXTRA_TILT_ALL_CONFIGS = "EXTRA_TILT_ALL_CONFIGS"
     const val EXTRA_CHEATS_SUPPORTED = "EXTRA_CHEATS_SUPPORTED"

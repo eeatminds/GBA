@@ -24,6 +24,8 @@ data class RoomInfo(
     val isPublic: Boolean,
     // Same world room: players see each other on the map and talk to trade or battle.
     val world: Boolean = false,
+    // Game speed every player runs at (1, 2 or 4).
+    val speed: Int = 1,
 ) {
     companion object {
         fun fromJson(json: JSONObject): RoomInfo {
@@ -40,6 +42,7 @@ data class RoomInfo(
                 maxPlayers = json.optInt("maxPlayers"),
                 isPublic = json.optBoolean("public"),
                 world = json.optBoolean("world"),
+                speed = json.optInt("speed", 1),
             )
         }
     }

@@ -142,6 +142,31 @@ object NetplaySystems {
     fun maxPlayers(systemId: String): Int = maxPlayers.entries.firstOrNull { it.key.dbname == systemId }?.value ?: 2
 }
 
+/**
+ * Game speed in a room: the host picks it and every player's game runs at it (players at
+ * different speeds would keep waiting for each other). Only consoles light enough for any phone
+ * to run 4 times faster offer it; the others stay at normal speed.
+ */
+object RoomSpeed {
+    val SPEEDS = listOf(1, 2, 4)
+
+    private val fastSystems =
+        setOf(
+            SystemID.GB, SystemID.GBC, SystemID.GBA, SystemID.NES, SystemID.SNES, SystemID.GENESIS,
+            SystemID.SMS, SystemID.GG, SystemID.PC_ENGINE, SystemID.ATARI2600, SystemID.ATARI7800,
+            SystemID.LYNX, SystemID.NGP, SystemID.NGC, SystemID.WS, SystemID.WSC, SystemID.FBNEO,
+            SystemID.MAME2003PLUS,
+        ).map { it.dbname }.toSet()
+
+    fun canSpeedUp(systemId: String): Boolean = systemId in fastSystems
+
+    /** A speed the game may run at: one of [SPEEDS], and 1 for consoles that can't go faster. */
+    fun clamp(
+        systemId: String,
+        speed: Int,
+    ): Int = if (canSpeedUp(systemId) && speed in SPEEDS) speed else 1
+}
+
 /** How far ahead inputs are sent. More delay hides more lag but makes controls feel slower. */
 enum class InputDelay(val frames: Int, @StringRes val titleId: Int) {
     LOW(3, R.string.online_delay_low),
@@ -165,6 +190,8 @@ data class OnlineConfig(
     val maxPlayers: Int,
     // Same world room (see [RoomInfo.world]).
     val sameWorld: Boolean = false,
+    // Game speed the host picked (see [RoomSpeed]); players take the room's.
+    val speed: Int = 1,
 ) : Serializable {
     /** Rooms only match players running the same core and link protocol. */
     val protocol: String

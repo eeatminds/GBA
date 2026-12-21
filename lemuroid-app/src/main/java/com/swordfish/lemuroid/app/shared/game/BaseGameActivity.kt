@@ -222,6 +222,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             }
             // The core registers its link interface while the game loads.
             session?.start()
+            // Every player runs at the room's speed (the host picked it; normal by default).
+            if (session != null) {
+                launch {
+                    val view = baseGameScreenViewModel.retroGameView.retroGameViewFlow()
+                    session.speed.collect { speed -> view.frameSpeed = speed }
+                }
+            }
             if (session != null && session.hasLinks && game.systemId == "gba") startLinkBattleGuard()
             // Same world rooms also share the map, in games we know how to read.
             if (session != null && session.sameWorld) startWorld(session) else finishLeftoverVisit()
@@ -330,6 +337,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     GameMenuContract.EXTRA_FRAME_SPEED,
                     baseGameScreenViewModel.retroGameView.retroGameView?.frameSpeed ?: 1,
                 )
+                onlineSession?.let { this.putExtra(GameMenuContract.EXTRA_ROOM_SPEED, it.speed.value) }
                 this.putExtra(GameMenuContract.EXTRA_CURRENT_TILT_CONFIG, currentTiltConfiguration)
                 // TODO PADS... Make sure to avoid passing this if a physical pad is connected.
                 this.putExtra(GameMenuContract.EXTRA_TILT_ALL_CONFIGS, tiltConfigurations.toTypedArray())
@@ -379,6 +387,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     private fun performToggleFastForward() {
+        // Online, the room's speed holds for everyone: the fast forward shortcut does nothing.
+        if (onlineSession != null) return
         baseGameScreenViewModel.toggleFastForward()
     }
 
@@ -787,7 +797,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         )
                 }
             }
-            if (data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
+            if (onlineSession == null && data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
                 baseGameScreenViewModel.retroGameView.retroGameView?.apply {
                     val fastForwardEnabled =
                         data.getBooleanExtra(
@@ -797,7 +807,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     this.frameSpeed = if (fastForwardEnabled) 2 else 1
                 }
             }
-            if (data?.hasExtra(GameMenuContract.RESULT_FRAME_SPEED) == true) {
+            if (onlineSession == null && data?.hasExtra(GameMenuContract.RESULT_FRAME_SPEED) == true) {
                 baseGameScreenViewModel.setFrameSpeed(data.getIntExtra(GameMenuContract.RESULT_FRAME_SPEED, 1))
             }
             if (data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true) {

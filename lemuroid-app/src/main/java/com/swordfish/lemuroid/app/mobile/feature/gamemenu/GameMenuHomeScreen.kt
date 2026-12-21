@@ -52,13 +52,27 @@ fun GameMenuHomeScreen(
         }
 
         if (gameMenuRequest.fastForwardSupported) {
-            // Each tap picks the next speed: off, 2x, 4x, then off again.
+            // Slide to 1x (normal), 2x or 4x; the game goes on at that speed when the finger lifts.
             val speeds = listOf(1) + GameMenuContract.FAST_FORWARD_SPEEDS
             val speed = gameMenuRequest.frameSpeed.takeIf { it in speeds } ?: 1
             val value = if (speed == 1) off else stringResource(R.string.menu_value_speed, speed)
-            GameMenuRow(stringResource(R.string.game_menu_fast_forward), value = value) {
-                val next = speeds[(speeds.indexOf(speed) + 1) % speeds.size]
-                onResult { putExtra(GameMenuContract.RESULT_FRAME_SPEED, next) }
+            GameMenuSliderRow(stringResource(R.string.game_menu_fast_forward), value) {
+                SpeedSlider(
+                    speed = speed,
+                    speeds = speeds,
+                    onSpeedPicked = { picked ->
+                        if (picked != speed) onResult { putExtra(GameMenuContract.RESULT_FRAME_SPEED, picked) }
+                    },
+                )
+            }
+        } else if (gameMenuRequest.roomSpeed > 0) {
+            // In an online room the host picked the speed for everyone: shown, not changed here.
+            val speeds = listOf(1) + GameMenuContract.FAST_FORWARD_SPEEDS
+            GameMenuSliderRow(
+                stringResource(R.string.game_menu_room_speed),
+                stringResource(R.string.game_menu_room_speed_value, gameMenuRequest.roomSpeed),
+            ) {
+                SpeedSlider(speed = gameMenuRequest.roomSpeed, speeds = speeds, onSpeedPicked = { }, enabled = false)
             }
         }
 
@@ -113,6 +127,34 @@ fun GameMenuHomeScreen(
         GameMenuRow(stringResource(R.string.game_menu_quit)) {
             onResult { putExtra(GameMenuContract.RESULT_QUIT, true) }
         }
+    }
+}
+
+/** A menu row with a slider under its title and current value. */
+@Composable
+fun GameMenuSliderRow(
+    title: String,
+    value: String,
+    slider: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 12.dp, bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = value,
+                modifier = Modifier.padding(start = 16.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            )
+        }
+        slider()
     }
 }
 

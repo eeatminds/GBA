@@ -224,4 +224,8 @@
     <string name="visit_home">You\'re back home, just as you left.</string>
     <string name="visit_home_kept_all">You\'re back home. Your party couldn\'t hold the trades, so everything from the visit was kept.</string>
     <string name="visit_panel">You\'re visiting %1$s\'s world. Close the game to go back home: only what you trade comes with you.</string>
+    <string name="online_room_speed">Game speed</string>
+    <string name="online_room_speed_description">Everyone in the room plays at this speed.</string>
+    <string name="online_room_speed_normal_only">This console plays online at normal speed.</string>
+    <string name="online_room_speed_tag">%1$d× speed</string>
 </resources>

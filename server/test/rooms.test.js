@@ -271,3 +271,14 @@ test('core names and delays are sanitized', () => {
   assert.equal(room.core, 'fceummrm');
   assert.equal(room.delay, 15);
 });
+
+test('rooms keep the host speed, and anything else is normal speed', () => {
+  const registry = new RoomRegistry();
+  const { room: fast } = registry.createRoom('host', { kind: 'link', system: 'gba', speed: 2 });
+  assert.equal(fast.speed, 2);
+  assert.equal(describeRoom(fast).speed, 2);
+  const { room: odd } = registry.createRoom('host', { kind: 'link', system: 'gba', speed: 3 });
+  assert.equal(odd.speed, 1);
+  const { room: none } = registry.createRoom('host', { kind: 'link', system: 'gba' });
+  assert.equal(describeRoom(none).speed, 1);
+});

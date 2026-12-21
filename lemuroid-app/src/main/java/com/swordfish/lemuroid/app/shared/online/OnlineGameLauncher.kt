@@ -41,6 +41,7 @@ class OnlineGameLauncher(
         playerName: String,
         serverUrl: String,
         sameWorld: Boolean = false,
+        speed: Int = 1,
     ) {
         if (LinkSystems.isDs(game.systemId)) {
             hostDs(activity, game, isPublic, playerName, serverUrl)
@@ -69,6 +70,7 @@ class OnlineGameLauncher(
                 inputDelayFrames = 0,
                 maxPlayers = LinkSystems.ROOM_CAPACITY,
                 sameWorld = sameWorld,
+                speed = RoomSpeed.clamp(game.systemId, speed),
             )
         launch(activity, game, config) { coreConfig }
     }
@@ -111,6 +113,7 @@ class OnlineGameLauncher(
         isPublic: Boolean,
         playerName: String,
         serverUrl: String,
+        speed: Int = 1,
     ) {
         GlobalScope.launch(Dispatchers.Main) {
             val system = GameSystem.findById(game.systemId)
@@ -129,6 +132,7 @@ class OnlineGameLauncher(
                     coreName = coreConfig.coreID.coreName,
                     inputDelayFrames = inputDelay.frames,
                     maxPlayers = NetplaySystems.maxPlayers(game.systemId),
+                    speed = RoomSpeed.clamp(game.systemId, speed),
                 )
             launch(activity, game, config) { coreConfig }
         }

@@ -138,6 +138,8 @@ export class RoomRegistry {
     const maxPlayers = Math.max(2, Math.min(capacity, requestedMax ?? capacity));
     const core = typeof request.core === 'string' ? request.core.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40) : '';
     const delay = Number.isInteger(request.delay) ? Math.max(1, Math.min(15, request.delay)) : 4;
+    // Game speed for everyone in the room, picked by the host: 1x, 2x or 4x.
+    const speed = [1, 2, 4].includes(request.speed) ? request.speed : 1;
 
     const code = this.newCode();
     // The token lets a player take their seat back after losing their connection.
@@ -148,6 +150,7 @@ export class RoomRegistry {
       system,
       core,
       delay,
+      speed,
       mode: modeKey,
       game: cleanText(request.game, MAX_GAME_LENGTH) || 'Game',
       isPublic: request.public === true,
@@ -467,6 +470,7 @@ export function describeRoom(room) {
     system: room.system,
     core: room.core,
     delay: room.delay,
+    speed: room.speed,
     mode: room.mode,
     modeLabel: MODES[room.mode]?.label ?? '',
     game: room.game,

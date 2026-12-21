@@ -355,11 +355,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                 modifier = Modifier.padding(padding),
                                 viewModel = onlineViewModel,
                                 header = modePicker,
-                                onHostLink = { game, linkMode, isPublic, playerName, serverUrl ->
-                                    onlineGameLauncher.hostLink(this@MainActivity, game, linkMode, isPublic, playerName, serverUrl)
+                                onHostLink = { game, linkMode, isPublic, playerName, serverUrl, speed ->
+                                    onlineGameLauncher.hostLink(this@MainActivity, game, linkMode, isPublic, playerName, serverUrl, speed = speed)
                                 },
-                                onHostNetplay = { game, delay, isPublic, playerName, serverUrl ->
-                                    onlineGameLauncher.hostNetplay(this@MainActivity, game, delay, isPublic, playerName, serverUrl)
+                                onHostNetplay = { game, delay, isPublic, playerName, serverUrl, speed ->
+                                    onlineGameLauncher.hostNetplay(this@MainActivity, game, delay, isPublic, playerName, serverUrl, speed)
                                 },
                                 onJoin = { game, room, playerName, serverUrl ->
                                     onlineGameLauncher.join(this@MainActivity, game, room, playerName, serverUrl)
@@ -370,7 +370,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                 modifier = Modifier.padding(padding),
                                 viewModel = multiplayerViewModel,
                                 header = modePicker,
-                                onHostLink = { game, _, isPublic, playerName, serverUrl ->
+                                onHostLink = { game, _, isPublic, playerName, serverUrl, speed ->
                                     onlineGameLauncher.hostLink(
                                         this@MainActivity,
                                         game,
@@ -379,9 +379,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                         playerName,
                                         serverUrl,
                                         sameWorld = true,
+                                        speed = speed,
                                     )
                                 },
-                                onHostNetplay = { _, _, _, _, _ -> },
+                                onHostNetplay = { _, _, _, _, _, _ -> },
                                 onJoin = { game, room, playerName, serverUrl ->
                                     onlineGameLauncher.join(this@MainActivity, game, room, playerName, serverUrl)
                                 },

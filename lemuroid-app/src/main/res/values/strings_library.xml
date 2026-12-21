@@ -33,6 +33,8 @@
     <string name="menu_value_off">Off</string>
     <!-- Fast forward speed, for example "2×". -->
     <string name="menu_value_speed">%1$d×</string>
+    <string name="game_menu_room_speed">Room speed</string>
+    <string name="game_menu_room_speed_value">%1$d× · set by host</string>
     <string name="screenshot_saved">Screenshot saved to your Gallery</string>
     <string name="screenshot_failed">Could not save the screenshot</string>
 

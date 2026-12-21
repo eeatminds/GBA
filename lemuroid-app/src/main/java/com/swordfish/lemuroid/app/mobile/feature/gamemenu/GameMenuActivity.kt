@@ -86,6 +86,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
         val fastForwardSupported: Boolean,
         val fastForwardEnabled: Boolean,
         val frameSpeed: Int,
+        // In an online room: the speed the host picked (0 when not online).
+        val roomSpeed: Int = 0,
         val numDisks: Int,
         val currentDisk: Int,
         val currentTiltConfiguration: TiltConfiguration,
@@ -127,6 +129,8 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     extras?.getBoolean(GameMenuContract.EXTRA_FAST_FORWARD, false) ?: false,
                 frameSpeed =
                     extras?.getInt(GameMenuContract.EXTRA_FRAME_SPEED, 1) ?: 1,
+                roomSpeed =
+                    extras?.getInt(GameMenuContract.EXTRA_ROOM_SPEED, 0) ?: 0,
                 numDisks =
                     extras?.getInt(GameMenuContract.EXTRA_DISKS, 0) ?: 0,
                 currentDisk =

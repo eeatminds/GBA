@@ -140,6 +140,11 @@ class OnlineSession(
     private val mutableState = MutableStateFlow<State>(State.WaitingForGame)
     val state: StateFlow<State> = mutableState.asStateFlow()
 
+    // The room's game speed, as the server says (so every player runs at the same one). A server
+    // without speeds says nothing: everyone stays at normal speed.
+    private val mutableSpeed = MutableStateFlow(1)
+    val speed: StateFlow<Int> = mutableSpeed.asStateFlow()
+
     private val mutableEvents = MutableSharedFlow<Event>(extraBufferCapacity = 8)
     val events: SharedFlow<Event> = mutableEvents.asSharedFlow()
 
@@ -406,6 +411,7 @@ class OnlineSession(
                 .put("core", config.coreName)
                 .put("mode", config.mode.serverKey)
                 .put("delay", config.inputDelayFrames)
+                .put("speed", config.speed)
                 .put("public", config.isPublic)
                 .put("maxPlayers", config.maxPlayers)
                 .put("protocol", protocol)
@@ -560,6 +566,7 @@ class OnlineSession(
                     // Link messages the other player may have missed meanwhile go again now.
                     transport.connectionBack()
                 }
+                mutableSpeed.value = RoomSpeed.clamp(config.systemId, room.optInt("speed", 1))
                 val inputDelay = room.optInt("delay", config.inputDelayFrames)
                 startTransport(clientId, inputDelay)
                 transport.groupChanged(clientId, inRoom.myGroup)

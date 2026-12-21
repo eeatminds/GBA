@@ -26,6 +26,17 @@ and uses [libretro](https://www.libretro.com/) cores.
     Start (or Coin, Mode, Run...) in the middle; D-pad low left and action keys low right, where
     thumbs rest, in portrait and landscape. Keys shrink to fit narrow and short screens.
   - Previews of every console in both orientations: [`docs/previews/consoles`](docs/previews/consoles).
+- **Room speed** (from version 10, 1.0.5): the host picks 1×, 2× or 4× when creating a room and
+  every player in the room runs at that speed, so all phones stay in step. Normal fast forward
+  stays off online. Rooms show their speed (for example "2× speed") in the room list.
+  - Faster speeds are offered for 2D consoles (Game Boy, GBA, NES, SNES, Genesis, arcade...);
+    heavier ones (PlayStation, N64, PSP, DS, 3DS) stay at normal speed online.
+  - Older room servers ignore the speed and everyone plays at normal speed.
+- **Speed slider**: fast forward in the game menu is now a slider (1×, 2×, 4×); in an online room
+  the same slider shows the room speed, set by the host.
+  Preview: [`docs/previews/speed-slider.png`](docs/previews/speed-slider.png).
+- **Link fix** (version 10): pressing Home during a GBA link (for example on a trade screen) no
+  longer leaves both phones on a black screen; the other player's game goes on.
 
 ## Building
 
