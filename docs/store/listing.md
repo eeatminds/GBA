@@ -53,7 +53,8 @@ Developed by Shreyas — https://www.eeatminds.in/
 - App icon: `docs/store/icon-512.png`
 - Feature graphic: `docs/store/feature-graphic-1024x500.png`
 - First phone screenshot (landscape, 1920x1080): `docs/store/screenshot-1-landscape-consoles.png`
-  lists the consoles by name as plain text (no logos, no game art, original pixel scene). If
+  leads with Nintendo, PSP and Sega: console names as plain text, original drawn console shapes
+  (not logos), and the app's real GBA, PSP and Genesis controls over original pixel scenes. If
   Google questions console names, use `docs/store/screenshot-1-landscape-generic.png` instead.
 - Other phone screenshots: take them yourself on a phone, using homebrew or your own games, with
   no copyrighted game art visible in the screenshot (menus and the Online tab are safest).

@@ -32,7 +32,7 @@ and uses [libretro](https://www.libretro.com/) cores.
   - Faster speeds are offered for 2D consoles (Game Boy, GBA, NES, SNES, Genesis, arcade...);
     heavier ones (PlayStation, N64, PSP, DS, 3DS) stay at normal speed online.
   - Older room servers ignore the speed and everyone plays at normal speed.
-- **Speed slider**: fast forward in the game menu is now a slider (1×, 2×, 4×); in an online room
+- **Speed slider**: fast forward in the game menu is now a purple slider (1×, 2×, 4×); in an online room
   the same slider shows the room speed, set by the host.
   Preview: [`docs/previews/speed-slider.png`](docs/previews/speed-slider.png).
 - **Link fix** (version 10): pressing Home during a GBA link (for example on a trade screen) no
