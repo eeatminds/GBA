@@ -251,6 +251,66 @@ class NetpacketLinkTest {
     }
 
     @Test
+    fun `home and back during a link, neither game waits for the other forever`() {
+        val apps = Apps()
+        apps.bothOnLink()
+        // A goes to the home screen: its game stops running and sending.
+        apps.a.setPaused(true)
+        apps.exchange()
+        apps.coreB.send(mpk(2, tag = 1))
+        apps.tick(NetpacketLink.HOLD_AFTER_MS + 50)
+        apps.exchange()
+        // B waits for A (that keeps its game on the link); A, not running, doesn't wait.
+        assertTrue(apps.coreB.held)
+        assertFalse(apps.coreA.held)
+        apps.tick(5_000)
+        apps.exchange()
+        assertFalse(apps.coreA.held)
+
+        // A comes back. B's data is old (B waits for A), but A must go on, not wait for B.
+        apps.a.setPaused(false)
+        apps.tick(NetpacketLink.TICK_MS)
+        apps.exchange()
+        assertFalse(apps.coreA.held)
+        // A's game runs and sends: B goes on too.
+        apps.coreA.send(mpk(2, tag = 2))
+        apps.exchange()
+        apps.tick(NetpacketLink.TICK_MS)
+        apps.exchange()
+        assertFalse(apps.coreB.held)
+        assertFalse(apps.coreA.held)
+        // Both games run and send again: nobody waits.
+        apps.coreB.send(mpk(2, tag = 4))
+        apps.exchange()
+        apps.tick(NetpacketLink.HOLD_AFTER_MS - 100)
+        apps.exchange()
+        assertFalse(apps.coreA.held)
+        assertFalse(apps.coreB.held)
+    }
+
+    @Test
+    fun `both games waiting, exactly one goes on first, then both run`() {
+        val apps = Apps()
+        apps.bothOnLink()
+        // Both stop hearing from the other at once: both wait.
+        apps.tick(NetpacketLink.HOLD_AFTER_MS + 50)
+        assertTrue(apps.coreA.held)
+        assertTrue(apps.coreB.held)
+        // They tell each other they wait: B (slot 1) goes on first, A still waits.
+        apps.exchange()
+        assertTrue(apps.coreA.held)
+        assertFalse(apps.coreB.held)
+        // B tells A it goes on; A gives B's data a moment and goes on too.
+        apps.tick(NetpacketLink.TICK_MS)
+        apps.exchange()
+        assertFalse(apps.coreB.held)
+        // B's game runs and sends: A goes on.
+        apps.coreB.send(mpk(2, tag = 3))
+        apps.exchange()
+        assertFalse(apps.coreA.held)
+    }
+
+    @Test
     fun `leaving the group lets our game go`() {
         val apps = Apps()
         apps.bothOnLink()

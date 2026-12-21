@@ -92,6 +92,9 @@ class NetpacketLink(
         // link data last came.
         var inLink = false
         var lastDataAt = 0L
+
+        // Their game is itself waiting for a partner's late data (most often ours).
+        var waiting = false
     }
 
     private var mySlot: Int? = null
@@ -107,7 +110,10 @@ class NetpacketLink(
 
     // Our game: the state in its last Pokémon link packet, and what we last told the others.
     @Volatile private var ourLinkState = 0
-    private var toldInLink: Boolean? = null
+    private var toldState: Byte? = null
+
+    // Our game isn't running (the app is in the background): it can't wait for anyone.
+    private var paused = false
     private var stateSentAt = 0L
     private var ackSentAt = 0L
     private var tickedAt = 0L
@@ -136,7 +142,7 @@ class NetpacketLink(
         if (restart) {
             peers.clear()
             ourLinkState = 0
-            toldInLink = null
+            toldState = null
         }
         peers.keys.retainAll(slotByPlayer.keys - myId)
         (slotByPlayer.keys - myId).forEach { peers.getOrPut(it) { Peer() } }
@@ -181,7 +187,14 @@ class NetpacketLink(
         if (data.size < 3 || data[0] != FRAME_MARK) return
         when (data[1]) {
             FRAME_STATE -> {
-                val inLink = data[2] == 1.toByte()
+                val inLink = data[2] == STATE_ON_LINK || data[2] == STATE_WAITING
+                val waiting = data[2] == STATE_WAITING
+                if (waiting != peer.waiting) {
+                    LinkLog.add("gba link: $fromId's game ${if (waiting) "waits for a partner" else "goes on"}")
+                    // It runs again: its data has a moment to come before our game waits for it.
+                    if (!waiting) peer.lastDataAt = clock()
+                }
+                peer.waiting = waiting
                 if (inLink != peer.inLink) {
                     LinkLog.add("gba link: $fromId's game is ${if (inLink) "on" else "off"} the link")
                     // Their data has a moment to come before our game waits for it.
@@ -282,15 +295,33 @@ class NetpacketLink(
                 }
             }
         }
-        val inLink = ourGameInLink()
-        if (inLink != toldInLink || now - stateSentAt >= STATE_EVERY_MS) {
-            if (inLink != toldInLink) LinkLog.add("gba link: our game is ${if (inLink) "on" else "off"} the link")
-            toldInLink = inLink
-            stateSentAt = now
-            peers.keys.forEach { outgoing.offer(roomPacket(it, byteArrayOf(FRAME_MARK, FRAME_STATE, if (inLink) 1 else 0))) }
-        }
         resend(force = false)
         updateHold()
+        sendState(now)
+    }
+
+    // Call with the lock held. Our game's state for the others: when it changes, and now and then.
+    private fun sendState(now: Long) {
+        val inLink = ourGameInLink()
+        val state = if (!inLink) STATE_OFF else if (heldSince != null) STATE_WAITING else STATE_ON_LINK
+        if (state == toldState && now - stateSentAt < STATE_EVERY_MS) return
+        if ((state == STATE_OFF) != (toldState == STATE_OFF)) LinkLog.add("gba link: our game is ${if (inLink) "on" else "off"} the link")
+        toldState = state
+        stateSentAt = now
+        peers.keys.forEach { outgoing.offer(roomPacket(it, byteArrayOf(FRAME_MARK, FRAME_STATE, state))) }
+    }
+
+    /**
+     * The app went to the background ([paused]) or came back. A game that isn't running can't wait
+     * for anyone: its partners wait for it instead, and when it comes back it goes on at once.
+     */
+    @Synchronized
+    fun setPaused(paused: Boolean) {
+        if (this.paused == paused) return
+        this.paused = paused
+        LinkLog.add("gba link: our app is ${if (paused) "in the background" else "back"}")
+        updateHold()
+        if (mySlot != null) sendState(clock())
     }
 
     /** Our connection to the room is back: everything not yet confirmed goes again now. */
@@ -317,9 +348,12 @@ class NetpacketLink(
     // Call with the lock held.
     private fun updateHold() {
         val now = clock()
+        val holdingNow = heldSince != null
         val late =
-            if (mySlot != null && ourGameInLink()) {
-                peers.entries.firstOrNull { (_, peer) -> peer.inLink && now - peer.lastDataAt > HOLD_AFTER_MS }?.key
+            if (mySlot != null && !paused && ourGameInLink()) {
+                peers.entries.firstOrNull { (id, peer) ->
+                    peer.inLink && now - peer.lastDataAt > HOLD_AFTER_MS && !waitsForUs(id, peer, holdingNow)
+                }?.key
             } else {
                 null
             }
@@ -337,6 +371,24 @@ class NetpacketLink(
             }
             late == null && since != null -> release("going on after ${(now - since) / 100 / 10.0}s")
         }
+    }
+
+    /**
+     * A partner whose game waits too sends nothing until someone goes on: if we waited for them
+     * as well, both games would stop for good (both screens stay still). We go on when we aren't
+     * waiting yet (we just came back), or, if both already wait, when our place on the cable is
+     * after theirs, so exactly one of the two goes on first.
+     */
+    private fun waitsForUs(
+        id: Int,
+        peer: Peer,
+        holdingNow: Boolean,
+    ): Boolean {
+        if (!peer.waiting) return false
+        if (!holdingNow) return true
+        val ours = mySlot ?: return false
+        val theirs = slotByPlayer[id] ?: return false
+        return ours > theirs
     }
 
     private fun release(why: String) {
@@ -362,11 +414,16 @@ class NetpacketLink(
 
         // Between apps every packet is framed: [FRAME_MARK, kind, stream (4 bytes), number (4 bytes)]
         // then the game's packet; confirmations carry the last number received in order; states
-        // are [FRAME_MARK, FRAME_STATE, 1 = on the link / 0].
+        // are [FRAME_MARK, FRAME_STATE, 0 = off the link / 1 = on it / 2 = on it, waiting].
         private const val FRAME_MARK: Byte = 0xA8.toByte()
         private const val FRAME_DATA: Byte = 1
         private const val FRAME_ACK: Byte = 2
         private const val FRAME_STATE: Byte = 3
+
+        // A state's value: off the link, on it, or on it and waiting for a partner's late data.
+        private const val STATE_OFF: Byte = 0
+        private const val STATE_ON_LINK: Byte = 1
+        private const val STATE_WAITING: Byte = 2
         private const val FRAME_HEADER = 10
 
         // gpSP's Pokémon link packets: "MPK1", then flags (the sender's link state in the low half).

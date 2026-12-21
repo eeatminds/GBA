@@ -271,7 +271,13 @@ class OnlineSession(
 
     /** The game is on screen again: if we are reconnecting, try right now. */
     fun onForeground() {
+        transport.setPaused(false)
         if (reconnecting.get()) wakeUps.trySend(Unit)
+    }
+
+    /** The app went to the background: our game stops running, so it can't wait for a partner. */
+    fun onBackground() {
+        transport.setPaused(true)
     }
 
     /** Ask another player to link with us. */
@@ -868,6 +874,9 @@ class OnlineSession(
         /** Our connection to the room is back after a drop. */
         fun connectionBack() {}
 
+        /** Our game stopped running (app in the background) or runs again. */
+        fun setPaused(paused: Boolean) {}
+
         fun take(timeoutMs: Int): ByteArray?
     }
 
@@ -897,6 +906,8 @@ class OnlineSession(
         override fun take(timeoutMs: Int): ByteArray? = link.takeOutgoing(timeoutMs)
 
         override fun connectionBack() = link.resendNow()
+
+        override fun setPaused(paused: Boolean) = link.setPaused(paused)
     }
 
     /** Game Boy link through Gambatte's network link and a local bridge. */

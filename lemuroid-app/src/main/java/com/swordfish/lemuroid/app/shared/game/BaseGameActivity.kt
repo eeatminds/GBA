@@ -479,6 +479,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onStop() {
+        onlineSession?.onBackground()
         if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
             baseGameScreenViewModel.requestBackgroundSave()
         }
