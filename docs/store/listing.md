@@ -63,4 +63,5 @@ Developed by Shreyas — https://www.eeatminds.in/
   - `docs/store/screenshot-5-free.png`: everything included, free, no ads
   All use original pixel scenes, neutral player names and no game art or logos.
 - Feature graphic: "GBA Emulator Online", tagline and one large line "GBA · DS · 3DS · PSP · Sega & more"
-  (readable at phone size).
+  (readable at phone size). Drawn at 2x and scaled down for sharp text. Upload the 1024x500 file to
+  Play; `feature-graphic-2048x1000.png` is a large copy for the website and social posts.
