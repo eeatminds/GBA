@@ -62,4 +62,5 @@ Developed by Shreyas — https://www.eeatminds.in/
   - `docs/store/screenshot-4-controls.png`: console-style buttons for six consoles
   - `docs/store/screenshot-5-free.png`: everything included, free, no ads
   All use original pixel scenes, neutral player names and no game art or logos.
-- Feature graphic: "GBA Emulator Online" with GBA, GBC, DS, 3DS, PSP and Sega.
+- Feature graphic: "GBA Emulator Online", tagline and one large line "GBA · DS · 3DS · PSP · Sega & more"
+  (readable at phone size).
